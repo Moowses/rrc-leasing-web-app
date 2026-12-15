@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PropertyDetails from "@/components/PropertyDetails";
-import { fetchPublicListings, publicListing } from "@/lib/public-listings";
+import { getPublicListing } from "@/lib/public-listings";
+import { propertyMetadata } from "@/lib/property-sharing";
 
-export const metadata: Metadata = { title: "Property details | Rosefood Realty Corporation" };
+type PropertyPageProps = { params: Promise<{ reference: string }> };
 
-export default async function PropertyPage({ params }: { params: Promise<{ reference: string }> }) {
+export async function generateMetadata({ params }: PropertyPageProps): Promise<Metadata> {
   const { reference } = await params;
-  if (!/^[A-Z]-\d{3}$/.test(reference)) notFound();
-  const response = await fetchPublicListings(reference);
-  if (response.status === 404) notFound();
-  if (!response.ok) throw new Error("Could not load the property.");
-  return <PropertyDetails listing={publicListing(await response.json())} />;
+  const listing = await getPublicListing(reference);
+  if (!listing) notFound();
+  return propertyMetadata(listing);
+}
+
+export default async function PropertyPage({ params }: PropertyPageProps) {
+  const { reference } = await params;
+  const listing = await getPublicListing(reference);
+  if (!listing) notFound();
+  return <PropertyDetails listing={listing} />;
 }

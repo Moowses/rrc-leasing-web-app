@@ -11,6 +11,7 @@ import { z } from 'zod';
 import type { PlatformConfig } from './config.js';
 import { recordAuditEvent } from './audit.js';
 import { sendTrackedMail } from './operational-mail.js';
+import { listingShareVersion } from './property-sharing.js';
 
 const sourceDirectory = path.dirname(fileURLToPath(import.meta.url));
 const publicDirectory = path.resolve(sourceDirectory, '../public');
@@ -70,7 +71,7 @@ function listing(property: Prisma.PropertyGetPayload<{ include: typeof listingIn
   const unit = staff ? property.units[0] : property.units.find(item => item.availability === UnitAvailability.AVAILABLE);
   const images = property.images.map(image => photo(image, staff));
   const cover = images.find(image => image.isCover) ?? images[0];
-  return {
+  const result = {
     id: property.reference, name: property.name, type: property.type, title: unit?.name ?? property.name,
     kind: unit?.listingKind ?? (property.type === 'COMMERCIAL' ? 'Commercial' : 'Residential'),
     area: property.area.name, city: property.area.city, rent: Number(unit?.monthlyRent ?? 0),
@@ -79,6 +80,7 @@ function listing(property: Prisma.PropertyGetPayload<{ include: typeof listingIn
     status: property.status, imageUrl: cover?.url ?? '', imageAlt: cover?.alt ?? '', images,
     ...(staff ? { address: property.address } : {}),
   };
+  return staff ? result : { ...result, shareVersion: listingShareVersion(result, property.updatedAt, unit?.updatedAt) };
 }
 async function seedSamples() { const samples = [{ reference: 'C-101', title: 'Corner retail space', kind: 'Retail', floor: 'Ground floor', size: 65, rent: 28000, image: 'sample-commercial.jpg', alt: 'Illustrative corner retail exterior', area: 'Bajada', propertyName: 'Bajada Commercial Centre', type: PropertyType.COMMERCIAL }, { reference: 'C-102', title: 'Flexible office space', kind: 'Office', floor: 'Second floor', size: 48, rent: 22000, image: 'sample-interior.jpg', alt: 'Illustrative flexible office interior', area: 'Bajada', propertyName: 'Bajada Commercial Centre', type: PropertyType.COMMERCIAL }, { reference: 'R-201', title: 'Two-bedroom townhouse', kind: 'Townhouse', floor: 'Two storeys', size: 72, rent: 18000, image: 'sample-residential.jpg', alt: 'Illustrative two-bedroom townhouse exterior', area: 'Matina', propertyName: 'Matina Residences', type: PropertyType.RESIDENTIAL }, { reference: 'R-202', title: 'Bright studio apartment', kind: 'Apartment', floor: 'Second floor', size: 26, rent: 9500, image: 'sample-interior.jpg', alt: 'Illustrative bright studio apartment interior', area: 'Bajada', propertyName: 'Bajada Residences', type: PropertyType.RESIDENTIAL }, { reference: 'R-203', title: 'Three-bedroom family home', kind: 'House', floor: 'Two storeys', size: 96, rent: 24000, image: 'sample-residential.jpg', alt: 'Illustrative three-bedroom family home exterior', area: 'Indangan', propertyName: 'Indangan Family Homes', type: PropertyType.RESIDENTIAL }]; for (const sample of samples) { const area = await db.area.upsert({ where: { name: sample.area }, update: { city: 'Davao City' }, create: { name: sample.area, city: 'Davao City', description: 'Local development sample area.' } }); const property = await db.property.upsert({ where: { reference: sample.reference }, update: { name: sample.propertyName, type: sample.type, address: `${sample.area}, Davao City`, areaId: area.id, isPublished: true }, create: { reference: sample.reference, name: sample.propertyName, type: sample.type, address: `${sample.area}, Davao City`, areaId: area.id, isPublished: true } }); await db.unit.upsert({ where: { reference: `${sample.reference}-U1` }, update: { name: sample.title, listingKind: sample.kind, floorLabel: sample.floor, floorAreaSqm: sample.size, monthlyRent: sample.rent, availability: 'AVAILABLE', publishedAt: new Date() }, create: { reference: `${sample.reference}-U1`, propertyId: property.id, name: sample.title, listingKind: sample.kind, floorLabel: sample.floor, floorAreaSqm: sample.size, monthlyRent: sample.rent, availability: 'AVAILABLE', publishedAt: new Date() } }); const data = await readFile(path.join(brandDirectory, sample.image)); await db.propertyImage.upsert({ where: { storageKey: `cms/${sample.reference}/cover` }, update: { propertyId: property.id, altText: sample.alt, isCover: true, data, mimeType: 'image/jpeg' }, create: { propertyId: property.id, storageKey: `cms/${sample.reference}/cover`, altText: sample.alt, isCover: true, data, mimeType: 'image/jpeg' } }); } }
 

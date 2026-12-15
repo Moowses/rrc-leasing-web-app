@@ -14,6 +14,7 @@ export type Listing = {
   availability: string;
   publish: boolean;
   status?: "DRAFT" | "PUBLISHED" | "UNPUBLISHED" | "ARCHIVED";
+  shareVersion?: string;
   imageUrl: string;
   imageAlt: string;
   images?: ListingPhoto[];
