@@ -88,3 +88,22 @@ Get-ScheduledTask -TaskName 'RRC Leasing Platform','RRC Leasing Website' | Selec
 For later code updates, stop both tasks before dependency installation/building, take a new database backup before migrations, install build dependencies with `npm ci --include=dev`, explicitly generate Prisma, build both projects, and use only `prisma migrate deploy`. Check every command's exit code before continuing. Keep the two server environment files and existing database. Do not run `migrate reset`, `db push`, sample seeding, or a staff password reset as part of an update.
 
 Apache logs for this site are `C:\WebServer\apache\logs\rosefoodrealtycorp.com-ssl-error.log` and `rosefoodrealtycorp.com-ssl-access.log`. Application email delivery records are available in the admin dashboard; SMTP authentication alone does not establish recipient delivery.
+
+## Facebook property sharing rollout — 15 December 2026
+
+Application commit: `11c80f5` on `main`. Property URLs now provide server-rendered Open Graph metadata and generated 1200 × 630 sharing images: large cover on the left, up to two saved gallery photos on the right, and RRC branding, property details and rent below. The existing property-page layout and application/viewing forms were retained.
+
+The release was built in a protected staging folder while the previous application remained online. All nine API tests and fourteen frontend sharing tests passed on the server before a brief scheduled-task cutover. Sharp 0.35.5 is now an explicit locked frontend dependency for reliable JPG/PNG/WebP normalization. No database migration, sample seeding, staff-account change, mail test, Apache change, pfSense change or laptop DNS change was performed.
+
+Recovery directory: `C:\RRC Web Server\RRC-Backups\facebook-sharing-20261215-130321` (Administrators and SYSTEM only). It contains:
+
+- Verified PostgreSQL custom-format backup `database.dump` (43,275,843 bytes; its archive index was successfully read).
+- Previous tracked source in `source-before.zip` and copies of both private production environment files.
+- Exported scheduled tasks and previous working API/website build and dependency folders under `previous-runtime`.
+- The staged release source, deployment helper, build log, live C-001 preview and `deployment-result.json`.
+
+The previous application commit was `f735ea2`. During cutover the old runtime folders were moved into the protected recovery directory rather than deleted. Rollback must restore the matching previous source, `Backend/dist`, both dependency folders and `Front end/.next`, then restart the existing tasks. The database was not changed by this release and must not be reset as part of application rollback.
+
+Post-deployment checks passed through certificate-validated HTTPS, including ordinary DNS resolution from the development PC: C-001 returned HTTP 200, Facebook crawler tags were in the initial HTML head, the generated PNG returned HTTP 200 at 1200 × 630, all three saved C-001 photos were used, all eight public listings matched the pre-cutover data, and unauthenticated staff API access returned HTTP 401. Both production environment files matched their pre-deployment hashes and both scheduled tasks were running.
+
+Normal property links can now be shared directly. To refresh an old Facebook preview, inspect the URL in [Sharing Debugger](https://developers.facebook.com/tools/debug/) and request **Scrape Again**. Meta's own cached preview was not forcibly refreshed during deployment. The existing Next.js security upgrade remains a separate maintenance task.

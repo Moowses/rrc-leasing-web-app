@@ -38,4 +38,6 @@ Their SIL Open Font License notices accompany them as `Manrope-share-OFL.txt` an
 
 Both production builds passed. All nine backend tests and fourteen frontend sharing tests passed. The real C-001 public cover and two saved gallery photographs were rendered and visually checked, together with the long-title and missing-photo designs. The C-001 preview used the current CMS rent of ₱20,000. No production records were edited.
 
-Live rollout and Facebook's own debugger verification remain pending: SSH timed out at the known Windows server address on port 22 and the domain's previously configured forwarded port 22222. The current Next.js 16.4.0 build also reports an existing security vulnerability; its security upgrade remains a separate maintenance task.
+Deployed on 15 December 2026 as application commit `11c80f5`. SSH became reachable and the server passed the same nine backend and fourteen frontend sharing tests before cutover. Certificate-validated public HTTPS checks confirmed the crawler metadata, browser metadata, 1200 × 630 PNG, three saved C-001 photos, eight preserved public listings and HTTP 401 for unauthenticated staff API access. Both scheduled tasks are running. Facebook's own cache was not forcibly refreshed; use its debugger if an existing post retains an old thumbnail.
+
+Recovery details are recorded in [WINDOWS-LIVE-SETUP.md](WINDOWS-LIVE-SETUP.md). The current Next.js 16.4.0 build reports an existing security vulnerability; its security upgrade remains a separate maintenance task.
