@@ -107,3 +107,13 @@ The previous application commit was `f735ea2`. During cutover the old runtime fo
 Post-deployment checks passed through certificate-validated HTTPS, including ordinary DNS resolution from the development PC: C-001 returned HTTP 200, Facebook crawler tags were in the initial HTML head, the generated PNG returned HTTP 200 at 1200 × 630, all three saved C-001 photos were used, all eight public listings matched the pre-cutover data, and unauthenticated staff API access returned HTTP 401. Both production environment files matched their pre-deployment hashes and both scheduled tasks were running.
 
 Normal property links can now be shared directly. To refresh an old Facebook preview, inspect the URL in [Sharing Debugger](https://developers.facebook.com/tools/debug/) and request **Scrape Again**. Meta's own cached preview was not forcibly refreshed during deployment. The existing Next.js security upgrade remains a separate maintenance task.
+
+## Location search rollout — 15 December 2026
+
+Application commit `1329a22` adds location suggestions from RRC's saved areas/cities, nearby property filtering, a user-initiated Near me option and Google Maps link/pin fields in the listing editor. It uses no Google Places key or paid geocoding service. See [PROPERTY-LOCATION-SEARCH.md](PROPERTY-LOCATION-SEARCH.md) for staff instructions and the distance/privacy rules.
+
+Both projects were built in staging and all 34 tests passed on the server before cutover. Migration `20261215060000_add_property_locations` added nullable map URL/coordinate columns and their pair/range constraint. The previous application stayed online during staging and migration. The database was not reset or reseeded.
+
+Protected recovery directory: `C:\RRC Web Server\RRC-Backups\location-search-20261215-135345`. The verified PostgreSQL backup is 43,275,949 bytes with 182 archive-index entries. Source, working builds/dependencies, scheduled tasks and private settings are also preserved. On application rollback retain the additive nullable columns and migration record; do not drop columns or restore over incoming applications merely to change the application version.
+
+Post-cutover HTTPS checks passed: homepage/location controls HTTP 200, `geolocation=(self)`, all eight public listings retained, nullable location fields present, unauthenticated resolver HTTP 401, and the existing C-001 page/Facebook PNG HTTP 200 at 1200 × 630. Private environment hashes matched their backups. Staff must add verified map pins to the existing listings before distance-based searches can include them; all eight had empty location fields at rollout.

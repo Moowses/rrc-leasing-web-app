@@ -43,3 +43,11 @@ Coverage includes secure Maps URLs, exact-pin parsing, unsafe/looping redirects,
 Before production migration, take and verify a PostgreSQL backup and preserve the current source, build, dependencies, tasks and environment files. Build and test the release in staging. Apply the additive migration with `prisma migrate deploy`, then switch the existing API and website tasks to the built release. On application rollback retain the new nullable columns and migration record; do not reset or restore over live application data merely to roll back the frontend.
 
 References: [Google Maps URLs](https://developers.google.com/maps/documentation/urls/get-started), [browser geolocation requirements](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/getCurrentPosition).
+
+## Deployment — 15 December 2026
+
+Application commit `1329a22` was deployed to the existing Windows scheduled-task installation after both production builds and all 34 tests passed on the server (14 API, 5 location-search and 15 frontend/sharing checks). The additive location migration was applied successfully. All eight public listings and both private environment files matched the pre-cutover data checks. Public HTTPS checks confirmed the location controls, self-only geolocation policy, new nullable location DTO fields and HTTP 401 for an unauthenticated map resolver. The existing C-001 photo page and three-photo Facebook preview continued to return HTTP 200.
+
+Recovery directory: `C:\RRC Web Server\RRC-Backups\location-search-20261215-135345`, restricted to Administrators and SYSTEM. The PostgreSQL dump was verified (43,275,949 bytes, 182 archive entries); previous source/runtime/dependencies, environment files, scheduled tasks and deployment results are preserved there.
+
+At rollout all eight public properties had no saved map pins. Area/city searches work immediately. Accurate Nearby/Near me results require staff to add each property's verified link and coordinates in the listing editor. No production coordinates were fabricated and no real device location was requested during verification. The unrelated existing Next.js security upgrade remains pending.
