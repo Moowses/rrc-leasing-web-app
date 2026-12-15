@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Listing } from "@/lib/types";
 import PropertyPhoto from "./PropertyPhoto";
 import { PropertyRequest, RrcBrand } from "./PublicSite";
+import { propertyMapLink } from "@/lib/property-location";
 
 export default function PropertyDetails({ listing }: { listing: Listing }) {
   const [active, setActive] = useState(0);
@@ -21,6 +22,7 @@ export default function PropertyDetails({ listing }: { listing: Listing }) {
   const current = photos[index];
   const category = listing.type === "COMMERCIAL" ? "Commercial" : "Residential";
   const location = [listing.area, listing.city].filter(Boolean).join(", ");
+  const mapLink = propertyMapLink(listing);
   const movePhoto = (direction: number) => setActive(previous => (previous + direction + photos.length) % photos.length);
   const openPhotos = (photoIndex: number) => { setActive(photoIndex); setGalleryOpen(true); };
 
@@ -76,7 +78,8 @@ export default function PropertyDetails({ listing }: { listing: Listing }) {
             <div><dt>Space type</dt><dd>{listing.kind || category}</dd></div>
             <div><dt>Floor</dt><dd>{listing.floor || "To be confirmed"}</dd></div>
           </dl>
-          <h2>Location</h2><p>{location}, Philippines. Contact the leasing team for directions and to confirm a viewing schedule.</p>
+          <h2>Location</h2><p>{location}, Philippines. Contact the leasing team to confirm a viewing schedule.</p>
+          {mapLink ? <a className="btn btn-secondary property-location-map" href={mapLink} target="_blank" rel="noopener noreferrer">Open in Google Maps <span aria-hidden="true">↗</span></a> : <p>Contact the leasing team for directions to this property.</p>}
           <h2>Before you apply</h2><p>RRC will confirm availability, permitted use, rent, deposits, utilities and lease conditions for the selected unit. Your application is subject to review.</p>
           <Link className="property-application-guide" href="/#how-to-apply">How to apply with RRC <span aria-hidden="true">↗</span></Link>
         </section>

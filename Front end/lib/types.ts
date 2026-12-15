@@ -19,6 +19,9 @@ export type Listing = {
   imageAlt: string;
   images?: ListingPhoto[];
   address?: string;
+  mapUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type ApiFailure = { error?: string };

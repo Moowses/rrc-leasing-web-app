@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import type { Listing } from "@/lib/types";
 import PropertyPhoto from "./PropertyPhoto";
+import PropertySearch from "./PropertySearch";
 
 const sampleListings: Listing[] = [
   { id: "C-101", name: "Bajada Commercial Centre", type: "COMMERCIAL", title: "Corner retail space", kind: "Retail", area: "Bajada", city: "Davao City", rent: 28000, size: 65, floor: "Ground floor", availability: "AVAILABLE", publish: true, imageUrl: "/assets/sample-commercial.jpg", imageAlt: "Illustrative corner retail space" },
@@ -121,7 +122,6 @@ export default function PublicSite() {
   const [selected, setSelected] = useState<{ listing: Listing; mode: FormMode } | null>(null);
   const [live, setLive] = useState(false);
   const formOpen = selected !== null;
-  const filtered = useMemo(() => listings.filter((item) => filter === "ALL" || item.type === filter), [listings, filter]);
 
   useEffect(() => {
     // Leave the catalogue and form untouched until the applicant closes the form.
@@ -150,17 +150,18 @@ export default function PublicSite() {
     <main id="main">
       <section className="wrap hero"><div><p className="eyebrow">Commercial and residential spaces</p><h1>Your next space starts here.</h1><p>Explore RRC spaces in Davao City and connect directly with our leasing team.</p><a className="btn btn-primary" href="#properties">Explore available spaces <span aria-hidden="true">↓</span></a></div><aside className="hero-panel"><p className="eyebrow">Rosefood Realty Corporation</p><strong>Find the right place to grow, live, or begin your next chapter.</strong><p className="hero-panel-copy">Browse the current listings, request a viewing, or start a lease application online.</p></aside></section>
       <section className="section section-tint" id="properties"><div className="wrap"><div className="property-toolbar"><div><p className="eyebrow">Available spaces</p><h2>Explore RRC listings</h2><p className="catalogue-count">{live ? `${listings.length} published spaces` : "Illustrative sample spaces"}</p></div><div className="filter-row" aria-label="Filter property type">{[["ALL", "All spaces"], ["COMMERCIAL", "Commercial"], ["RESIDENTIAL", "Residential"]].map(([value, label]) => <button type="button" className="filter-chip" aria-pressed={filter === value} key={value} onClick={() => setFilter(value)}>{label}</button>)}</div></div>
-        <div className="property-grid">{filtered.map((listing) => <article className="property-card" key={listing.id}>
+        <PropertySearch listings={listings} category={filter} enabled={live} onBrowseAll={() => setFilter('ALL')}>{(results, near) => <div className="property-grid">{results.map(({ listing, distanceKm }) => <article className="property-card" key={listing.id}>
           <div className="property-image"><PropertyPhoto src={listing.imageUrl} alt={listing.imageAlt || listing.title} />{!live && <span className="sample-tag">Illustrative sample</span>}</div>
           <div className="property-body">
             <div className="property-meta"><span className="pill">{listing.type === "COMMERCIAL" ? "Commercial" : "Residential"}</span><small>{listing.id}</small></div>
             <h3>{live ? <Link className="property-card-link" href={`/properties/${encodeURIComponent(listing.id)}`} aria-label={`View property ${listing.id}: ${listing.title}`}>{listing.title}</Link> : listing.title}</h3>
             <p className="location">{listing.area}, {listing.city}</p>
+            {distanceKm !== null && <p className="property-distance">{distanceKm < 0.1 ? 'Less than 0.1' : distanceKm.toFixed(1)} km {near ? 'away' : 'from the selected area'}</p>}
             <div className="property-specs"><span>{listing.kind}</span><span>{listing.size} m²</span><span>{listing.floor}</span></div>
             <p className="property-price">₱{Number(listing.rent).toLocaleString("en-PH")} <small>/ month</small></p>
             <div className="property-actions"><button className="btn btn-secondary" type="button" onClick={() => setSelected({ listing, mode: "VIEWING" })}>Request a viewing</button><button className="btn btn-primary" type="button" disabled={!live} title={!live ? "Applications activate when the platform API is connected." : "Apply to lease"} onClick={() => setSelected({ listing, mode: "APPLICATION" })}>Apply to lease</button></div>
           </div>
-        </article>)}</div>
+        </article>)}</div>}</PropertySearch>
       </div></section>
       <section className="wrap section" id="how-to-apply"><p className="eyebrow">A straightforward process</p><h2>Leasing with RRC</h2><div className="process-grid"><article><span>01</span><h3>Choose a space</h3><p>Review the available details and select a listing that fits your needs.</p></article><article><span>02</span><h3>Send your request</h3><p>Provide your contact details and requested move-in or viewing information.</p></article><article><span>03</span><h3>Hear from our team</h3><p>RRC will review your request and follow up by email or phone.</p></article></div></section>
       <section className="section section-tint" id="careers"><div className="wrap"><div className="career-callout"><div><p className="eyebrow">Work with RRC</p><h2>Careers at RRC</h2><p>Explore current opportunities and apply directly to our HR team.</p></div><a className="btn btn-secondary" href="mailto:recruitment@rosefoodrealtycorp.com?subject=Career%20opportunities">Contact recruitment</a></div><CareerOpenings /></div></section>

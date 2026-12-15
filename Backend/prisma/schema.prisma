@@ -180,6 +180,9 @@ model Property {
   name        String
   type        PropertyType
   address     String
+  mapUrl      String?          @db.VarChar(2048)
+  latitude    Decimal?         @db.Decimal(9, 6)
+  longitude   Decimal?         @db.Decimal(9, 6)
   areaId      String
   area        Area             @relation(fields: [areaId], references: [id], onDelete: Restrict)
   isPublished Boolean          @default(false)

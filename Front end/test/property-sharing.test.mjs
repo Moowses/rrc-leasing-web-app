@@ -98,6 +98,15 @@ test("production property sharing", { timeout: 120000 }, async t => {
   }
 
   let firstImage;
+  await t.test("the public search controls are server-rendered and geolocation is self-only", async () => {
+    const response = await fetch(origin);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('permissions-policy'), /geolocation=\(self\)/);
+    const html = await response.text();
+    assert.match(html, /Where would you like to lease\?/);
+    assert.match(html, /Search properties/);
+    assert.match(html, /Near me/);
+  });
   await t.test("Facebook receives canonical and property metadata in the initial head", async () => {
     listingRequests = 0;
     const response = await page();

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import type { Listing, ListingPhoto } from "@/lib/types";
 import PropertyPhoto from "@/components/PropertyPhoto";
+import ListingLocationFields from "@/components/ListingLocationFields";
 
 type Staff = { displayName: string; email: string; role: string };
 type RequestItem = { id: string; type: string; status: string; contactName: string; email: string; phone?: string; requestedAt: string; notes?: string; applicationData?: Record<string, unknown>; property: { reference: string; name: string; type: string; area: { name: string; city: string } }; unit?: { name: string; monthlyRent?: string }; documents: { id: string; kind: string; fileName: string; submittedAt: string }[] };
@@ -85,6 +86,7 @@ function PendingPhoto({ file }: { file: File }) {
 
 function ListingEditor({ listing, onClose, onSaved, notify }: { listing?: Listing; onClose: () => void; onSaved: () => void; notify: (value: string) => void }) {
   const [busy, setBusy] = useState(false);
+  const [locationBusy, setLocationBusy] = useState(false);
   const [error, setError] = useState("");
   const [selectionError, setSelectionError] = useState("");
   const [progress, setProgress] = useState("");
@@ -133,6 +135,7 @@ function ListingEditor({ listing, onClose, onSaved, notify }: { listing?: Listin
     if (busy) return;
     const form = new FormData(event.currentTarget);
     const reference = savedReference || String(form.get("reference") || "").trim();
+    if (locationBusy) { setError("Wait for the map pin lookup to finish before saving."); return; }
     const propertyPath = `/api/admin/properties/${encodeURIComponent(reference)}`;
     let detailsSaved = false;
     setBusy(true);
@@ -146,6 +149,9 @@ function ListingEditor({ listing, onClose, onSaved, notify }: { listing?: Listin
         type: String(form.get("type") || "COMMERCIAL"), listingKind: String(form.get("listingKind") || "Retail"),
         floorLabel: String(form.get("floorLabel") || "Ground floor"), address: String(form.get("address") || ""),
         area: String(form.get("area") || ""), city: String(form.get("city") || "Davao City"),
+        mapUrl: String(form.get("mapUrl") || "").trim() || null,
+        latitude: String(form.get("latitude") || "").trim() ? Number(form.get("latitude")) : null,
+        longitude: String(form.get("longitude") || "").trim() ? Number(form.get("longitude")) : null,
         monthlyRent: Number(form.get("monthlyRent") || 0), floorAreaSqm: Number(form.get("floorAreaSqm") || 0),
         availability: String(form.get("availability") || "AVAILABLE"), publish: form.get("publish") === "on",
         imageData, imageType: cover?.type, imageAlt: String(form.get("imageAlt") || "RRC property listing photo"),
@@ -195,6 +201,7 @@ function ListingEditor({ listing, onClose, onSaved, notify }: { listing?: Listin
     <div className="field"><label htmlFor="listing-area">Area *</label><input id="listing-area" name="area" required defaultValue={listing?.area || ""} /></div>
     <div className="field"><label htmlFor="listing-city">City *</label><input id="listing-city" name="city" required defaultValue={listing?.city || "Davao City"} /></div>
     <div className="field full"><label htmlFor="listing-address">Address *</label><input id="listing-address" name="address" required defaultValue={listing?.address || `${listing?.area || ""}, ${listing?.city || "Davao City"}`} /></div>
+    <ListingLocationFields listing={listing} onBusyChange={setLocationBusy} />
     <div className="field"><label htmlFor="listing-rent">Monthly rent (PHP) *</label><input id="listing-rent" name="monthlyRent" type="number" min="1" step="1" required defaultValue={listing?.rent || ""} /></div>
     <div className="field"><label htmlFor="listing-size">Floor area (m²) *</label><input id="listing-size" name="floorAreaSqm" type="number" min="1" step="0.1" required defaultValue={listing?.size || ""} /></div>
     <div className="field"><label htmlFor="listing-availability">Availability</label><select id="listing-availability" name="availability" defaultValue={listing?.availability || "AVAILABLE"}>{["AVAILABLE", "UNAVAILABLE", "VIEWING_PENDING", "APPLICATION_PENDING", "RESERVED", "OCCUPIED"].map((value) => <option value={value} key={value}>{value.replaceAll("_", " ")}</option>)}</select></div>
@@ -231,7 +238,7 @@ function ListingEditor({ listing, onClose, onSaved, notify }: { listing?: Listin
       <div className="form-actions">
         {progress && <p role="status" className="photo-save-progress">{progress}</p>}
         <button type="button" className="btn btn-secondary" onClick={onClose} disabled={busy}>Cancel</button>
-        <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save listing"}</button>
+        <button className="btn btn-primary" disabled={busy || locationBusy}>{busy ? "Saving…" : locationBusy ? "Reading map pin…" : "Save listing"}</button>
       </div>
     </form>
   </section></div>;

@@ -34,6 +34,13 @@ test('health and readiness endpoints expose no sensitive configuration', async t
   assert.deepEqual(readiness.json(), { ok: true, authProvider: false });
 });
 
+test('map-pin resolution requires an authenticated staff session', async t => {
+  const app = buildApp(config);
+  t.after(() => app.close());
+  const response = await app.inject({ method: 'POST', url: '/api/admin/property-location/resolve', payload: { mapUrl: 'https://www.google.com/maps/?q=7.1,125.6' } });
+  assert.equal(response.statusCode, 401);
+});
+
 test('admin and client portal previews are separate and do not expose data APIs', async t => {
   const app = buildApp(config);
   t.after(() => app.close());
